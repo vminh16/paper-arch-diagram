@@ -29,6 +29,12 @@ w/len: sm|med|lg), `corner` (rounding of orthogonal arrows), `frame_line`, `fram
 z-ordering. Layers: 0 frames/zoom lines, 1 links, 2 nodes, 3 free text (every `layer=` argument
 accepts these numbers). Links sit under nodes, so a line may run "behind" a wide block.
 
+Themes: `Diagram(w, h, theme=...)` takes a built-in name (`pastel`, `office`, `classic`,
+`vivid`, `slate`; `archdraw.THEME_INFO` says what each suits), a dict or a `.json` file of
+the form `{"base": "office", "font": "Arial", "roles": {"memory": ["#FFF2CC", "#BF9000",
+null]}, "colors": {"accent": "#B03A2E"}}` (see `load_theme`). Extra keyword arguments still
+override single keys on top of it.
+
 ## Box
 
 Attributes: `x0, y0, w, h, x1, y1, cx, cy, center, kind, text`.
@@ -53,7 +59,7 @@ d.block(cx, cy, w, h, text="", role="plain", fill=None, line=None, text_color=No
         shadow=None, stack=0, stack_offset=(2.5, -2.5), alpha=None, faded=False,
         vert=None, gradient=None, align="c", layer=2)
 ```
-- `shape`: round (theme default radius), rect, pill, ellipse, octagon (Conv/L2 in Fig.1),
+- `shape`: round (theme default radius), rect, pill, ellipse, octagon (Conv/L2 in the pastel example),
   hexagon, diamond, snip. `radius` sets corner radius (round) or cut size (octagon/snip).
 - `stack=n`: n translucent copies behind (multi-head / per-layer copies).
 - `faded=True`: inactive item (greyed text, translucent) — e.g. unselected experts.
@@ -65,7 +71,7 @@ d.trapezoid(cx, cy, w, h, text="", narrow="top", taper=0.22, role=..., rotation=
 ```
 `narrow` = the short side: top | bottom | left | right. Encoder → `narrow="right"` when flow is
 left→right (it shrinks), decoder → `narrow="left"`; vertical flow: ENC `narrow="top"`, DEC
-`narrow="bottom"`. Text stays upright. `rotation` tilts the group (Fig.5 CNN). Two stacked
+`narrow="bottom"`. Text stays upright. `rotation` tilts the group (the classic example's CNN). Two stacked
 trapezoids with opposite `narrow` make an hourglass (bottleneck).
 
 ```python
@@ -154,7 +160,7 @@ not feature maps. In a **vertical** (bottom-up) figure use flat slabs (h small, 
 tensors stack like layers instead of standing like towers.
 
 `d.plate(cx, cy, h, thick=5, depth=None, label=None)` — **the default way to draw a feature
-map** (Fig.4 head zoom): thin slab, white front `thick` wide, grey receding face 0.3·h long,
+map** (as in the office example): thin slab, white front `thick` wide, grey receding face 0.3·h long,
 theme outline. For a backbone draw one plate per stage with h ∝ spatial size and thick ∝
 channels (e.g. C2 h=44 thick=4 → C5 h=16 thick=10), centres on one row, label under each.
 
@@ -162,7 +168,7 @@ channels (e.g. C2 h=44 thick=4 → C5 h=16 thick=10), centres on one row, label 
 width, each resting on the previous top face; (cx, cy) = bottom slab front centre.
 
 `d.sheets(cx, cy, w, h, n=3, offset=(-5, -5), fill=None, gradient=None, grad_angle=315)` —
-stacked sheets (front one at (cx, cy)); `gradient=d.color("sheet")` gives the Fig.5 look.
+stacked sheets (front one at (cx, cy)); `gradient=d.color("sheet")` gives the classic example's look.
 
 `d.tokens(cx, cy, n, size=7, gap=3, orient="h"|"v", colors=None, line=None, radius=0,
 frame=False, frame_pad=3, frame_radius=4, ellipsis=None, labels=None, label_size=None)` —
@@ -209,4 +215,7 @@ CLI:
 python archdraw.py render fig.pptx [dpi]
 python archdraw.py zoom fig.png x0 y0 x1 y1 [dpi]     # pt coords; crop saved in the temp dir
 python archdraw.py palette ref.png [n]                # dominant colours of a reference
+python archdraw.py themes                             # built-in styles, described in words
+python archdraw.py gallery styles.png                 # one sample figure per built-in style
+python archdraw.py theme ref.png [base] > style.json  # starter theme file from a reference
 ```

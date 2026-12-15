@@ -47,3 +47,16 @@ d4.arrow(sb.right(), l.left()); assert not d4.check(), d4.check()
 print("series ok")
 d5 = Diagram(200, 100, theme="classic"); q = d5.tokens(100, 50, 6, colors="queries"); assert len(q.cells) == 6
 print("queries ok")
+# custom themes: dict and .json file on top of a built-in base
+import json, tempfile
+spec = {"base": "office", "font": "Arial", "roles": {"memory": ["#FFF2CC", "#BF9000", None]},
+        "colors": {"accent": "#B03A2E"}}
+d6 = Diagram(200, 100, theme=spec)
+assert d6.t["font"] == "Arial" and d6.color("memory") == "#FFF2CC" and d6.color("conv") == A.THEMES["office"]["roles"]["conv"][0]
+jp = os.path.join(tempfile.mkdtemp(), "lab.json"); json.dump(spec, open(jp, "w"))
+d7 = Diagram(200, 100, theme=jp); d7.block(100, 50, 40, 12, "Mem", role="memory")
+assert d7.t["roles"]["memory"] == ("#FFF2CC", "#BF9000", None)
+assert "memory" not in A.THEMES["office"]["roles"]          # built-in theme left untouched
+try: Diagram(200, 100, theme="nope"); raise SystemExit("bad theme accepted")
+except ValueError as e: assert "pastel" in str(e)
+print("themes ok")

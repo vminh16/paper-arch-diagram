@@ -17,6 +17,10 @@ CLI:
     python archdraw.py render fig.pptx [dpi]          -> fig.pdf, fig.png
     python archdraw.py zoom fig.png x0 y0 x1 y1 [dpi]  -> crop (in pt) upscaled, for checking joints
     python archdraw.py palette ref.png [n]             -> dominant colours of a reference figure
+    python archdraw.py themes                          -> built-in styles, in words
+    python archdraw.py gallery out.png                 -> one sample per built-in style
+    python archdraw.py theme ref.png [base] > my.json  -> starter theme file from a reference
+                                                          figure; use Diagram(..., theme="my.json")
 """
 import math
 import os
@@ -48,7 +52,7 @@ def emu(v):
 # Colours were sampled from the reference figures (see references/styles.md).
 # role -> (fill, line, text); line/text None = theme default, "none" = no outline.
 THEMES = {
-    # Fig.1 (hybrid transformer): LaTeX/TikZ pastel, thin dark outline, soft shadow, serif.
+    # pastel (measured from a hybrid-transformer LLM figure): LaTeX/TikZ pastel, thin dark outline, soft shadow, serif.
     "pastel": dict(
         font="Times New Roman", size=8, text="#1E1E1E", bold=False,
         line="#383B41", lw=0.75, radius=2.5, shadow=True, shape="round",
@@ -69,7 +73,7 @@ THEMES = {
         colors=dict(residual="#824B50", faded="#A6A6A6", math="#283048",
                     accent="#C0504D", label="#8B6A4F", zoom="#8C8C8C"),
     ),
-    # Fig.4 (detector pipeline): Office-style flat boxes, square corners, green panels, 3D slabs.
+    # office (measured from a CNN detector figure): Office-style flat boxes, square corners, green panels, 3D slabs.
     "office": dict(
         font="Times New Roman", size=9, text="#000000", bold=False,
         line="#262626", lw=0.6, radius=0, shadow=False, shape="rect",
@@ -90,7 +94,7 @@ THEMES = {
         colors=dict(panel="#7EAB55", faded="#A6A6A6", accent="#C00000", zoom="#404040",
                     cube_line="#385492"),
     ),
-    # Fig.5 (DETR-style): black & white boxes, bold serif titles, red/blue call-outs.
+    # classic (measured from a DETR pre-training figure): black & white boxes, bold serif titles, red/blue call-outs.
     "classic": dict(
         font="Times New Roman", size=9, text="#000000", bold=True,
         line="#000000", lw=0.75, radius=0, shadow=False, shape="rect",
@@ -108,7 +112,7 @@ THEMES = {
                     sheet=("#4D4D4D", "#FFFFFF"), arrow_fill="#BFBFBF", arrow_line="#7F7F7F",
                     queries=("#F25F78", "#6FC683", "#3A8FEC", "#F2C14E", "#E8833A", "#3FC1E8")),
     ),
-    # Fig.3 (world-model): saturated fills with darker same-hue outlines, legend panel.
+    # vivid (measured from a world-model figure): saturated fills with darker same-hue outlines, legend panel.
     "vivid": dict(
         font="Times New Roman", size=9, text="#000000", bold=False,
         line="#404040", lw=1.0, radius=4, shadow=False, shape="round",
@@ -126,7 +130,7 @@ THEMES = {
         },
         colors=dict(link="#A30A5E", legend_bg="#DBDCDC", faded="#A6A6A6"),
     ),
-    # Fig.2 (two-stage pipeline): borderless light-grey pills, one dark block, sans-serif.
+    # slate (measured from a two-stage training figure): borderless light-grey pills, one dark block, sans-serif.
     "slate": dict(
         font="Calibri", size=9, text="#404040", bold=False,
         line="none", lw=0, radius=4, shadow=False, shape="round",
@@ -144,6 +148,48 @@ THEMES = {
                     faded="#A6A6A6"),
     ),
 }
+
+# What each built-in theme looks like and what it suits, in words a user might say.
+THEME_INFO = {
+    "pastel": ("soft pastel, rounded, thin grey outlines, light shadow",
+               "transformers, LLMs, MoE, SSM/Mamba, attention blocks"),
+    "office": ("flat fills, square corners, green panels, 3D feature-map plates",
+               "CNNs, detectors, FPN/PAN, segmentation, backbones"),
+    "classic": ("black & white, bold titles, red/blue call-outs, photos",
+                "DETR/MAE, self-supervised pipelines, method overviews"),
+    "vivid": ("saturated colours with same-hue outlines, legend panel",
+              "RL, world models, agents, unrolled time steps"),
+    "slate": ("borderless grey pills, one dark block, sans-serif",
+              "training pipelines, multi-stage systems, slides"),
+}
+
+
+def _tuplify(v):
+    return tuple(_tuplify(x) for x in v) if isinstance(v, list) else v
+
+
+def load_theme(theme):
+    """A built-in theme name, a dict, or a .json file: {"base": "pastel", ...overrides}.
+    Overrides use the THEMES keys; roles/colors are merged into the base's."""
+    if isinstance(theme, str) and theme in THEMES:
+        return {**THEMES[theme], "roles": dict(THEMES[theme]["roles"]),
+                "colors": dict(THEMES[theme]["colors"])}
+    if isinstance(theme, str):
+        if not os.path.exists(theme):
+            raise ValueError(f"theme must be one of {list(THEMES)}, a dict or a .json file; "
+                             f"got {theme!r}")
+        import json
+        with open(theme) as f:
+            theme = json.load(f)
+    spec = {k: _tuplify(v) for k, v in theme.items() if not k.startswith("_")}
+    base = load_theme(spec.pop("base", "pastel"))
+    roles = {k: _tuplify(v) for k, v in spec.pop("roles", {}).items()}
+    colors = {k: _tuplify(v) for k, v in spec.pop("colors", {}).items()}
+    base.update(spec)
+    base["roles"].update(roles)
+    base["colors"].update(colors)
+    return base
+
 
 _SHAPES = {
     "round": MSO_SHAPE.ROUNDED_RECTANGLE, "rect": MSO_SHAPE.RECTANGLE,
@@ -413,14 +459,14 @@ def _seg_text(text):
 class Diagram:
     def __init__(self, width, height, theme="pastel", **overrides):
         """width/height in pt: 504 = 7 in (two-column figure), 245 = 3.4 in (one column)."""
-        if theme not in THEMES:
-            raise ValueError(f"theme must be one of {list(THEMES)}")
+        """theme: built-in name (see THEME_INFO), a dict or a .json theme file (load_theme)."""
         if not (72 <= width <= 4032 and 72 <= height <= 4032):
             raise ValueError(f"canvas {width}x{height} pt: PowerPoint slides must be 72-4032 pt "
                              "(1-56 in) on each side; draw small figures on a 72 pt+ canvas")
-        self.t = {**THEMES[theme], **overrides}
-        self.t["roles"] = {**THEMES[theme]["roles"], **overrides.get("roles", {})}
-        self.t["colors"] = {**THEMES[theme]["colors"], **overrides.get("colors", {})}
+        base = load_theme(theme)
+        self.t = {**base, **overrides}
+        self.t["roles"] = {**base["roles"], **overrides.get("roles", {})}
+        self.t["colors"] = {**base["colors"], **overrides.get("colors", {})}
         self.W, self.H = width, height
         self.prs = Presentation()
         self.prs.slide_width, self.prs.slide_height = emu(width), emu(height)
@@ -1362,6 +1408,76 @@ def palette(img, n=24):
             break
 
 
+def theme_from_image(img, base="pastel", n_fills=6):
+    """Starter theme from a reference figure: the large light colours become roles
+    (role1..roleN, biggest area first), the most common dark colour the outline/text, the
+    most saturated remaining colour the accent. Rename the roles after looking at the image."""
+    import colorsys
+    from collections import Counter
+    from PIL import Image
+    im = Image.open(img).convert("RGB")
+    im.thumbnail((800, 800))
+    cnt = Counter(im.quantize(48).convert("RGB").getdata())
+    hexc = lambda c: "#%02X%02X%02X" % c
+    hls = lambda c: colorsys.rgb_to_hls(*(v / 255 for v in c))
+    close = lambda a, b: sum((x - y) ** 2 for x, y in zip(a, b)) < 28 ** 2
+    fills, darks, accents = [], [], []
+    for c, k in cnt.most_common():
+        h, l, s_ = hls(c)
+        if l > 0.96 or k < 30:                     # background, specks
+            continue
+        if s_ < 0.15 and 0.35 <= l < 0.78:         # grey anti-aliasing along edges and text
+            continue
+        if l < 0.35:
+            darks.append(c)
+        elif l > 0.62 and not any(close(c, f) for f in fills):
+            if len(fills) < n_fills:
+                fills.append(c)
+        elif s_ > 0.45 and 0.3 < l < 0.62:
+            accents.append(c)
+    theme = {"base": base, "_source": os.path.basename(img),
+             "roles": {f"role{i + 1}": [hexc(c), None, None] for i, c in enumerate(fills)}}
+    if darks:
+        theme.update(line=hexc(darks[0]), text=hexc(darks[0]), arrow=hexc(darks[0]))
+    if accents:
+        theme["colors"] = {"accent": hexc(accents[0])}
+    return theme
+
+
+def gallery(out_png, dpi=200):
+    """One small sample figure per built-in theme, stacked into one PNG (needs LibreOffice)."""
+    import tempfile
+    from PIL import Image
+    tiles, tmp = [], tempfile.mkdtemp(prefix="archdraw_gallery_")
+    for name, (look, use) in THEME_INFO.items():
+        d = Diagram(504, 92, theme=name)
+        roles = [r for r in d.t["roles"] if r != "plain"][:4]
+        d.text(8, 12, f"**{name}**", align="l", size=11)
+        d.text(8, 28, look, align="l", size=7.5, color="#595959")
+        d.text(8, 41, "good for: " + use, align="l", size=7.5, color="#595959")
+        x, prev = 262, None
+        for i, r in enumerate(roles):
+            b = d.block(x, 50, 42, 16, r, role=r, size=8, stack=1 if i == 1 else 0)
+            if prev:
+                d.arrow(prev.right(), b.left())
+            prev, x = b, x + 56
+        add = d.op(x - 18, 50, "+")
+        d.arrow(prev.right(), add.left())
+        pl = d.plate(add.x1 + 18, 50, 30, thick=6, label="feat")
+        d.arrow(add.right(), pl.front.left())
+        tiles.append(d.save(os.path.join(tmp, f"{name}.pptx"), dpi=dpi))
+    ims = [Image.open(t).convert("RGB") for t in tiles if t]
+    if not ims:
+        raise RuntimeError("no previews rendered (LibreOffice + pdftoppm needed)")
+    out = Image.new("RGB", (max(i.width for i in ims), sum(i.height for i in ims)), "white")
+    y = 0
+    for i in ims:
+        out.paste(i, (0, y)); y += i.height
+    out.save(out_png)
+    print("gallery", out_png)
+    return out_png
+
+
 if __name__ == "__main__":
     cmd, args = (sys.argv[1], sys.argv[2:]) if len(sys.argv) > 1 else ("", [])
     if cmd == "render":
@@ -1370,5 +1486,16 @@ if __name__ == "__main__":
         zoom(args[0], *map(float, args[1:5]), dpi=int(args[5]) if len(args) > 5 else 300)
     elif cmd == "palette":
         palette(args[0], int(args[1]) if len(args) > 1 else 24)
+    elif cmd == "theme":      # theme ref.png [base] > my_style.json
+        import json
+        th = theme_from_image(args[0], args[1] if len(args) > 1 else "pastel")
+        roles = ",\n".join(f'    "{k}": {json.dumps(v)}' for k, v in th.pop("roles").items())
+        body = ",\n".join(f'  "{k}": {json.dumps(v)}' for k, v in th.items())
+        print("{\n" + body + ',\n  "roles": {\n' + roles + "\n  }\n}")
+    elif cmd == "gallery":    # gallery out.png
+        gallery(args[0] if args else os.path.join(tempfile.gettempdir(), "archdraw_gallery.png"))
+    elif cmd == "themes":
+        for k, (look, use) in THEME_INFO.items():
+            print(f"{k:8s} {look}\n         good for: {use}")
     else:
         print(__doc__)

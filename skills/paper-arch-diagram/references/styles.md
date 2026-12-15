@@ -5,15 +5,15 @@ values in `scripts/archdraw.py`. Use this file to (a) understand *why* each styl
 can apply it to new architectures, and (b) build a custom theme from a new reference.
 
 ## Contents
-- Fig.1 pastel (theme `pastel`) — the default for transformer-style figures
-- Fig.4 office (theme `office`) — CNN / detector figures with 3D tensors
-- Fig.5 classic (theme `classic`) — black & white with photos and call-outs
-- Fig.3 vivid (theme `vivid`) and Fig.2 slate (theme `slate`)
+- `pastel` — the default for transformer-style figures
+- `office` — CNN / detector figures with 3D tensors
+- `classic` — black & white with photos and call-outs
+- `vivid` and `slate`
 - Names you can pass per theme
 - Colour harmony rules
 - Building a theme from a reference image
 
-## Fig.1 — pastel (hybrid transformer with zoom-in panels)
+## pastel — soft LLM-paper look (example: examples/fig1_hybrid_transformer)
 
 Composition: main stack on the right (flow bottom→top), two dashed detail panels on the left
 (MoE on top, attention block below), dotted zoom lines linking each panel to the block it
@@ -39,7 +39,7 @@ experts are faded; multi-head paths are shown by 1–2 translucent ghost copies 
 Conv/L2 are octagons; gates σ are tiny circles with red σ; bottleneck = hourglass trapezoids.
 Block height 14 pt at 8 pt text; pitch 44 pt between layers (block + add node).
 
-## Fig.4 — office (detector overview + detail panels)
+## office — flat PowerPoint look (example: examples/fig4_detector)
 
 Composition: overview strip on top (image → backbone pyramid → neck → pyramid → heads →
 zoomed head), two solid green panels below that open up the backbone and the neck, linked by
@@ -63,7 +63,7 @@ column, one y per pyramid level, upsample/DP boxes on in-between rows, junction 
 outputs leave to the right with two-line labels (`P4` / `96, /16`). Curved arrows only in the
 overview strip.
 
-## Fig.5 — classic (DETR pre-training, two sub-figures)
+## classic — black & white with call-outs (example: examples/fig5_detr_pretrain)
 
 White boxes, black 0.75 pt outline, thin arrows with small heads, **bold** serif titles (Transformer Decoder), tall encoder
 with vertical text. Colour only where it carries meaning: query tokens
@@ -75,7 +75,7 @@ encodings; grey `#BFBFBF` token squares in a rounded frame with ⋮; fat grey bl
 formulas with a left brace. Sub-figure captions "(a) …", "(b) …" 10 pt, centred under each
 panel, both panels drawn by the same function so they align.
 
-## Fig.3 — vivid, and Fig.2 — slate
+## vivid — colourful (example: examples/fig3_world_model), and slate — modern grey
 
 vivid: saturated fill + darker same-hue outline (green `#7AB89B`/`#006934`, orange
 `#FF9900`/`#EA5F00`, purple `#D0BDF8`/`#7D2F8D`, blue `#ACCAFF`/`#036DB7`, policy
@@ -105,7 +105,7 @@ from a theme (e.g. `red` in `pastel`) raises an error listing the valid ones.
 
 - Pick fills from one lightness band (HSL L ≈ 85–93 % for pastel) and vary hue; outlines
   either one neutral dark grey or each fill's own hue at L ≈ 25–35 %.
-- Related modules: same hue, different lightness (ffn vs gate in Fig.1). Unrelated: different
+- Related modules: same hue, different lightness (ffn vs gate in pastel). Unrelated: different
   hue, same lightness.
 - At most one strong accent; use it for lines or small text, not big fills.
 - Greys carry "infrastructure" (norm, embedding, earlier layers); colour carries the paper's
@@ -116,15 +116,33 @@ from a theme (e.g. `red` in `pastel`) raises an error listing the valid ones.
 
 ## Building a theme from a reference image
 
-1. `python scripts/archdraw.py palette ref.png 30` → dominant colours with pixel counts.
-   Large counts = fills; small dark ones = outlines/text; anti-aliasing shades in between can
-   be ignored.
-2. Map each fill to a role by looking at the figure (which block uses it).
-3. Start from the closest theme and override:
-   ```python
-   d = Diagram(504, 280, theme="pastel", line="#3A3A3A", radius=3, shadow=False,
-               roles={"attn": ("#D6E4F5", None, None), "memory": ("#FFF2CC", "#BF9000", None)},
-               colors={"accent": "#B03A2E"})
+1. `python scripts/archdraw.py theme ref.png <closest built-in> > style.json` writes a starter
+   theme file:
+   ```json
+   {
+     "base": "pastel",
+     "line": "#44474C", "text": "#44474C", "arrow": "#44474C",
+     "roles": {
+       "role1": ["#F3F3F4", null, null],
+       "role2": ["#C8DCF5", null, null],
+       "role3": ["#F6D3CE", null, null]
+     }
+   }
    ```
-4. Match the reference's typography (serif vs sans, bold titles or not), corner style
-   (radius 0 vs 2–4 pt), outline weight, and whether arrows are orthogonal or curved.
+   Roles are `[fill, outline, text colour]`; `null` = the theme's default. Large light colours
+   become roles (largest area first), the commonest dark colour the outline/text, a saturated
+   mid colour the `accent`. Grey anti-aliasing is filtered out, but check each role: drop
+   one that is only a shadow or a photo.
+2. Look at the reference and rename each role after the component kind that uses it
+   (`"role2"` → `"attn"`). Keep the built-in role names where they fit, so examples written
+   for that base keep working.
+3. Add what colour can't tell: `font`, `size`, `radius` (0 square, 2–4 rounded), `lw`
+   (outline pt), `shadow`, `bold` titles, `shape` ("rect"/"round"), `frame_line`,
+   `frame_dash`, `arrow_lw`, `head` (`["triangle", "sm", "sm"]`). Any key of a built-in theme
+   in `scripts/archdraw.py` (`THEMES`) can be set.
+4. `Diagram(504, 300, theme="style.json")`; render and compare with the reference side by
+   side; adjust the file, not the drawing calls. `python scripts/archdraw.py palette ref.png 30`
+   prints raw colour counts if you need to dig further.
+
+Without a reference image, the same file format makes a house style or a variant
+("IEEE black & white", "dark slides"): `{"base": "classic", "font": "Arial", ...}`.

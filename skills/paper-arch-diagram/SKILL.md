@@ -57,8 +57,7 @@ request, batch run), make the most standard choice and list every assumption in 
 
 ### 2. Design before drawing
 
-- **Theme**: from the table below, or matched to a reference figure the user gave (look at it
-  closely; `python scripts/archdraw.py palette ref.png` prints its dominant colours).
+- **Style** — see "Choosing a style" below. Never assume the user knows the theme names.
 - **Role table** — the most important design step. List the *kinds* of component in the
   spec and give each one theme role (= one fill). Same kind → same role everywhere, including
   inside zoom panels; different kinds → different roles. 3–5 roles per figure. Example for a
@@ -120,18 +119,51 @@ The .pptx plus .pdf/.png. Tell the user blocks, arrows and labels are separate e
 shapes; composites (3D plates, op nodes, token rows, legends) are groups — double-click to
 edit a part; what you assumed where the code/description was ambiguous.
 
-## Theme style cards
+## Choosing a style
 
-Each card is what the reference figure does. Stay inside it unless the user asks otherwise.
+Users rarely know style names. Work out which of these four cases you are in:
 
-**`pastel`** (Fig.1, Kimi-style LLM figures) — rounded blocks, light fills, thin dark-grey
+1. **They gave a reference** (a figure image, a screenshot of a paper, "like the figure in
+   paper X" with the image attached). Build a theme from it:
+   `python scripts/archdraw.py theme ref.png <closest built-in> > style.json` — this pulls the
+   fill colours (as `role1..roleN`, largest area first), outline/text colour and accent.
+   Then *look at the reference* and finish the file: rename each role to the component kind
+   that uses it (`"attn"`, `"memory"`, …), and set what colour can't tell you — `font`
+   (serif vs sans), `radius` (0 = square corners, 2–4 = rounded), `lw` (outline weight),
+   `shadow`, `bold` titles, `shape` ("rect"/"round"). Use it with
+   `Diagram(504, 300, theme="style.json")` and compare your PNG with the reference side by
+   side. Keep the JSON next to the figure so the next figure in the paper matches.
+2. **They described it in words.** Map the words to the closest built-in, then adjust:
+   "soft / pastel / like LLM papers" → `pastel`; "flat / PowerPoint-like / CNN" → `office`;
+   "black and white / minimal / print-friendly" → `classic`; "colourful / bold / poster" →
+   `vivid`; "modern / grey / slides / sans-serif" → `slate`. "Dark", "IEEE style", "match my
+   university colours" etc. → a custom theme: start from the closest built-in and override
+   (`theme={"base": "slate", "font": "Arial", "roles": {...}}`).
+3. **They have a house style** (a `style.json` from an earlier figure, or lab colours):
+   reuse it as is — consistency across a paper beats any single figure's looks.
+4. **No preference.** Pick by content — `python scripts/archdraw.py themes` lists what each
+   built-in suits — say which you used and in one line name an alternative ("I used the soft
+   pastel style; a flat black-and-white version for print is one line to switch"). If the
+   user seems unsure what they want, render `python scripts/archdraw.py gallery styles.png`
+   (one sample per built-in) and show it so they can point at one.
+
+A style change is a one-line change (`theme=`), so build the figure with `role=` names and
+theme colour names, never hex codes in the drawing calls — then switching style recolours
+everything consistently.
+
+## Built-in style cards
+
+Each card describes a style measured from a well-known kind of paper figure. Stay inside
+the card unless the user asks otherwise.
+
+**`pastel`** (soft LLM-paper look) — rounded blocks, light fills, thin dark-grey
 outline, soft shadow, serif 7–9 pt. Roles: `attn` blue, `ffn` green (FFN/MoE/experts),
 `linear` pink (projections), `norm` light grey (norm/embedding/conv), `routed` lavender,
 `gate` stronger red for one highlighted block. Accent `residual` maroon for one special path
 only. Octagons for nonlinear ops/conv, ⊕/⊗ circles, dashed rounded zoom frames with grey
 dotted zoom lines, legend in a free corner.
 
-**`office`** (Fig.4, detectors/CNNs) — square corners, flat fills, black 0.6 pt outlines, thin
+**`office`** (flat PowerPoint look, detectors/CNNs) — square corners, flat fills, black 0.6 pt outlines, thin
 0.5 pt dark-grey links with small heads, Times 8–9 pt. Roles: `block` pale lavender (stages),
 `conv` steel blue (1×1 conv, Up/Downsample, DP), `csp` green **ellipse**, `stem` grey-blue,
 `pool` peach, `head` orange with green outline, `neck` yellow with green outline (summary block).
@@ -140,7 +172,7 @@ at the bottom; the zoom panel for heads is **dashed green, rounded**. Feature ma
 plates** (`d.plate`) or slab **pyramids** (`d.pyramid`), white/grey faces with the blue
 outline — never fat cubes. Concat/add are small white circles (`op("c")`, `op("+")`).
 
-**`classic`** (Fig.5, DETR/MAE-style) — white blocks with black 0.75 pt outlines, **bold** serif
+**`classic`** (black & white with call-outs, DETR/MAE-style) — white blocks with black 0.75 pt outlines, **bold** serif
 for main block titles only, regular weight for normal labels, red (`red`) and blue (`blue`)
 bold call-outs for the 2–4 key ideas, black thin arrows with small heads. Encoders/decoders/CNNs
 are trapezoids; stacked gradient sheets for encodings; grey tokens (`token`) in a rounded column.
@@ -150,15 +182,15 @@ masked ≈ `#7F7F7F`) or a photo split into tiles. The saturated `queries` colou
 DETR-style object queries; other learned tokens (mask tokens, [CLS]) are white or `token` grey
 with a `blue` outline, so the eye goes to the call-outs, not to a column of bright squares.
 
-**`vivid`** (Fig.3) — saturated fills with darker same-hue outlines, magenta `link` accent,
-grey legend panel. **`slate`** (Fig.2) — borderless grey pills, one dark central block, blue
+**`vivid`** (colourful) — saturated fills with darker same-hue outlines, magenta `link` accent,
+grey legend panel. **`slate`** (modern grey) — borderless grey pills, one dark central block, blue
 tokens, sans-serif, red title/loss text.
 
-Named colours per theme are listed in `references/styles.md`. Override only to match a
-user-supplied reference: `Diagram(504, 300, theme="pastel", font="CMU Serif",
-roles={"memory": ("#FFF2CC", None, None)})`; see "Building a theme from a reference".
+Named colours per theme are listed in `references/styles.md`. Small tweaks without a theme
+file: `Diagram(504, 300, theme="pastel", font="CMU Serif", roles={"memory": ("#FFF2CC", None,
+None)})`.
 
-## Universal style rules (from all five references)
+## Universal style rules (hold for every style, built-in or custom)
 
 - **Colour = component kind** (role table above); legend when more than ~3 fills.
 - **Pastel fills, thin darker outlines.** Never saturated fills + thick black borders together.
@@ -213,16 +245,16 @@ LaTeX commands become Unicode: Greek, `\hat \tilde \bar \vec`, `\top \times \cdo
 
 ## Layout recipes
 
-- **Vertical stack (Fig.1):** constants `CX, BW, BH, PITCH`; loop layers making block + add
+- **Vertical stack (transformer layers):** constants `CX, BW, BH, PITCH`; loop layers making block + add
   node; residual = `d.arrow((CX, y_split), add.left(), via=[(XL, y_split), (XL, add.cy)])`.
   Flow bottom→top. A "1 in every k layers differs" pattern = k−1 normal layers + 1 special
   layer in one bracket labelled `× N/k`.
-- **Left→right pipeline (Fig.2/4 top, Fig.5):** one row constant `Y`; `d.chain(items, (x0, Y),
+- **Left→right pipeline:** one row constant `Y`; `d.chain(items, (x0, Y),
   step, axis="x")`; side branches on their own rows.
 - **Grid network (FPN/PAN):** one constant per column and per row; nodes on intersections;
   feedback links `via=` a jog row between main rows; `d.dot()` at split points.
-- **Repeated columns (Fig.3):** `column(t, x)` per step; shared wide block spans them.
-- **Sub-figures (Fig.5):** `panel(ox, variant)` with panel-local x; "(a) …", "(b) …" captions.
+- **Repeated columns (time steps):** `column(t, x)` per step; shared wide block spans them.
+- **Sub-figures (a)/(b):** `panel(ox, variant)` with panel-local x; "(a) …", "(b) …" captions.
 - **Zoom-in detail:** summary block in the main flow, detail in a dashed frame, `d.zoom()`.
   If the dotted zoom lines cross other items, pick the corners: `d.zoom(src, dst,
   pairs=[("tr", "tl"), ("br", "bl")])`, or move the detail panel beside its source.
