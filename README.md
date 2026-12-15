@@ -62,7 +62,7 @@ Prefer to read it first: `git clone https://github.com/vminh16/paper-arch-diagra
 | Any `skills` CLI agent | `npx skills add vminh16/paper-arch-diagram` |
 | Anything else | Point the agent at `AGENTS.md`, or copy `skills/paper-arch-diagram/` where it loads skills |
 
-**Requirements:** Python 3.9+, `pip install python-pptx Pillow`. For the PDF/PNG preview:
+**Requirements:** Python 3.10+, `pip install python-pptx Pillow`. For the PDF/PNG preview:
 LibreOffice (`soffice`) and poppler (`pdftoppm`). Without them the `.pptx` is still written.
 
 Uninstall: `bash install.sh --uninstall`.

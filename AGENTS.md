@@ -6,7 +6,7 @@ This repository ships one agent skill: `skills/paper-arch-diagram/`.
 
 When the user asks to draw, redraw or polish a model / network / pipeline architecture figure
 — for a paper, thesis, poster or slides — or points at model code and wants a figure of it,
-read `skills/paper-arch-diagram/SKILL.md` and follow its workflow. Python 3.9+ with
+read `skills/paper-arch-diagram/SKILL.md` and follow its workflow. Python 3.10+ with
 `python-pptx` and `Pillow` is required; LibreOffice + `pdftoppm` add PDF/PNG previews.
 
 ## Working on this repository
