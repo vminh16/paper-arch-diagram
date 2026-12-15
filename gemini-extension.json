@@ -1,0 +1,6 @@
+{
+  "name": "paper-arch-diagram",
+  "description": "Draw publication-quality ML architecture figures (transformers, MoE, Mamba, CNN/FPN detectors, DETR/MAE, world models) as native, editable PowerPoint shapes in the style of top papers, reading the model source code first.",
+  "version": "0.1.0",
+  "contextFileName": "GEMINI.md"
+}

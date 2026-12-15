@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: hybrid-mamba-moe-block
+expected_outcome: |
+  Một file .pptx gồm shape PowerPoint gốc (chỉnh sửa được), có stack lớp bên trái với RMSNorm, Mamba2, MoE, GQA, residual; khung zoom Mamba2 bên phải với in_proj, Conv1d, SiLU, SSM, gate nhân, out_proj; màu pastel, không chồng chữ, mũi tên chạm đúng mép khối.

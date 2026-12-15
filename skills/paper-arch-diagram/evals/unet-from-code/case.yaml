@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: unet-from-code
+expected_outcome: |
+  A native .pptx figure of GatedResUNet as written in model.py: stem, 3 Down stages (stride-2 conv + 2/2/4 ResBlocks, widths 64/128/256), bottleneck with 4 ResBlocks, 3 Up stages with skip connections from the matching encoder level through an attention gate, concat, fuse conv, ResBlock; 1x1 head with 19 classes and an auxiliary head on the bottleneck; zoom panel of Up showing ConvTranspose, attention gate (1x1 convs, add, ReLU, psi, sigmoid, multiply), concat, ConvBNAct, ResBlock.

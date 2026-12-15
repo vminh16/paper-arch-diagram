@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: mae-pretraining-classic
+expected_outcome: |
+  Một file .pptx gồm shape gốc: lưới patch có patch bị che, encoder hình thang chỉ nhận patch thấy, hàng token có mask token chèn vào, decoder hình thang, ảnh tái tạo, loss MSE trên patch che; nét đen đậm, chú thích đỏ/xanh; không chồng chữ.

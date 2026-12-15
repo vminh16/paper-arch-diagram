@@ -1,0 +1,22 @@
+{
+  "name": "paper-arch-diagram",
+  "version": "0.1.0",
+  "description": "Draw publication-quality ML architecture figures (transformers, MoE, Mamba, CNN/FPN detectors, DETR/MAE, world models) as native, editable PowerPoint shapes in the style of top papers, reading the model source code first.",
+  "author": {
+    "name": "vminh16",
+    "url": "https://github.com/vminh16"
+  },
+  "homepage": "https://github.com/vminh16/paper-arch-diagram",
+  "repository": "https://github.com/vminh16/paper-arch-diagram",
+  "license": "MIT",
+  "keywords": [
+    "diagram",
+    "architecture",
+    "paper",
+    "powerpoint",
+    "pptx",
+    "figure",
+    "research"
+  ],
+  "icon": "./.claude-plugin/icon.png"
+}

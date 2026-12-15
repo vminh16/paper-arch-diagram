@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: yolo-detector-3d-pyramid
+expected_outcome: |
+  Một file .pptx gồm shape gốc: ảnh vào, các khối 3D feature map C2–C5 nhỏ dần, neck FPN+PAN với Upsample/Concat/CSP/Downsample ra P3–P5, 3 head tách Cls/Reg; màu xanh nhạt, head cam, khung neck xanh lá nét đứt; không chồng chữ.

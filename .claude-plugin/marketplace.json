@@ -1,0 +1,14 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "paper-arch-diagram",
+  "description": "Draw publication-quality ML architecture figures (transformers, MoE, Mamba, CNN/FPN detectors, DETR/MAE, world models) as native, editable PowerPoint shapes in the style of top papers, reading the model source code first.",
+  "owner": { "name": "vminh16", "url": "https://github.com/vminh16" },
+  "plugins": [
+    {
+      "name": "paper-arch-diagram",
+      "description": "Paper-style architecture figures as editable PowerPoint, drawn from your model code.",
+      "source": "./",
+      "category": "productivity"
+    }
+  ]
+}
